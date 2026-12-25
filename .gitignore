@@ -1,0 +1,9 @@
+# Ignore everything by default
+*
+
+# Whitelist core configuration files
+!.gitignore
+!init.el
+!early-init.el
+!README.md
+!README.org

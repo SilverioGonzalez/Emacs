@@ -40,12 +40,70 @@
 (add-hook 'after-init-hook #'elpaca-process-queues)
 (elpaca `(,@elpaca-order))
 
-;; Bridge Elpaca and use-package
 (elpaca elpaca-use-package
   (elpaca-use-package-mode))
 
-;; Block until elpaca-use-package is ready before using :ensure in use-package forms
+(use-package transient  :ensure t)
+(use-package nerd-icons :ensure t)
 (elpaca-wait)
+
+(setq use-package-always-defer t
+      use-package-always-ensure t
+      ;; Testing for package timing
+      ;; use-package-compute-statistics t
+      use-package-expand-minimally t)
+
+;; no-littering must run before anything writes files
+(setq custom-file (expand-file-name "etc/custom.el" user-emacs-directory))
+
+(with-eval-after-load 'bookmark
+  (setq bookmark-default-file (expand-file-name "bookmarks" user-emacs-directory)))
+
+;; Force save frequently so you can see if it's working
+(setq bookmark-save-flag 1)
+
+(use-package no-littering
+  :demand t
+  :init
+  (setq no-littering-etc-directory (expand-file-name "etc/" user-emacs-directory)
+        no-littering-var-directory  "~/.local/share/emacs/")
+  :config
+  (setq auto-save-file-name-transforms
+        `((".*" ,(no-littering-expand-var-file-name "auto-save/") t))))
+
+(elpaca-wait)
+
+(when (file-exists-p custom-file)
+  (load custom-file))
+
+;; GC
+;; (use-package gcmh
+;;   :defer 1
+;;   :config
+;;   (setq gcmh-idle-delay 5
+;;         gcmh-high-cons-threshold (* 16 1024 1024))
+;;   (gcmh-mode 1))
+
+;; Sane defaults
+(setq-default
+ delete-by-moving-to-trash t
+ window-combination-resize t
+ ;; Set global kill-ring
+ save-interprogram-paste-before-kill t
+ x-stretch-cursor t)
+
+(setq
+ undo-limit 80000000
+ scroll-margin 2
+ scroll-conservatively 101
+ mouse-wheel-scroll-amount '(2 ((shift) . 5))
+ mouse-wheel-progressive-speed nil
+ confirm-kill-emacs 'yes-or-no-p
+ make-backup-files nil
+ create-lockfiles nil
+ initial-scratch-message nil
+ use-short-answers t
+ truncate-string-ellipsis " ")
 
 ;; Which-key
 (use-package which-key

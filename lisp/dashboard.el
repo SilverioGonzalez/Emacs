@@ -10,6 +10,7 @@
     ("C-c n r" . "Roam Capture")
     ("C-c n f" . "Roam Find Node")
     ("C-c n i" . "Roam Insert Node")
+    ("C-c n g" . "Roam Mode UI")
     ("C-c n b" . "Roam Backlinks Buffer"))
   "Key chords and labels displayed on the startup dashboard.")
 
@@ -36,7 +37,7 @@
                        (concat (make-string (max 0 (/ (- width (length s)) 2)) ?\s)
                                s)))
              ;; Large title: adjust `title-scale` to taste
-             (title-text "Atelier Emacs")
+             (title-text "Studium Emacs")
              (title-scale 3.5)
              (styled-title (propertize title-text 'face `(:height ,title-scale :weight bold)))
              (title-pad (make-string (max 0 (round (/ (- width (* (length title-text) title-scale)) 2))) ?\s))

@@ -1,0 +1,42 @@
+;;; development.el --- Core dev utilities -*- lexical-binding: t; -*-
+
+;; Fallback in case `development.el` loads before `grammars.el`
+(defvar my/is-nix-p
+  (or (file-exists-p "/etc/NIXOS")
+      (string-prefix-p "/nix/store" invocation-directory)))
+
+;; 1. CODE FOLDING (Built-in)
+(use-package hideshow
+  :ensure nil
+  :hook (prog-mode . hs-minor-mode))
+
+;; 2. HIGHLIGHT TODO / FIXME / NOTE KEYWORDS
+(use-package hl-todo
+  :ensure (not my/is-nix-p)
+  :hook (prog-mode . hl-todo-mode))
+
+;; 3. DIRENV INTEGRATION (Loads project-specific venv/nvm/rust/nix environments)
+;; Note: Requires `direnv` installed via pacman, brew, or Nix.
+(use-package envrc
+  :ensure (not my/is-nix-p)
+  :if (executable-find "direnv")
+  :hook (after-init . envrc-global-mode))
+
+;; 4. OFFLINE API DOCS INSIDE EMACS (C-h D)
+(use-package devdocs
+  :ensure (not my/is-nix-p)
+  :bind ("C-h D" . devdocs-lookup))
+
+;; 5. AGENIX (NixOS encrypted secrets — auto-skipped on Arch/macOS)
+(use-package agenix
+  :ensure (not my/is-nix-p)
+  :if (and my/is-nix-p (file-exists-p "/run/current-system/sw/bin/age"))
+  :demand t
+  :config
+  (setq agenix-age-program "/run/current-system/sw/bin/age"
+        agenix-key-files '("~/.config/age/keys.txt"))
+  (defun agenix--identity-protected-p (_identity-path)
+    nil))
+
+(provide 'development)
+;;; development.el ends here

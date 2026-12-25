@@ -7,3 +7,11 @@
 !early-init.el
 !README.md
 !README.org
+
+# Whitelist lisp/ and all nested subdirectories (like lisp/themes/)
+!lisp/
+!lisp/**/
+!lisp/**/*
+
+# Ignore compiled Emacs Lisp files inside lisp/
+lisp/**/*.elc

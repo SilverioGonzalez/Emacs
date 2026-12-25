@@ -1,0 +1,133 @@
+;;; tabs.el --- Working-buffer tabs -*- lexical-binding: t; -*-
+
+(require 'seq)
+(require 'subr-x)
+
+;;;; Buffer visibility policy
+
+(defvar my/tabs-included-modes
+  '(eshell-mode
+    ghostel-mode
+    term-mode
+    vterm-mode
+    dired-mode)
+  "Major modes explicitly included in the tab bar.
+
+Dired-derived buffers include Dirvish.")
+
+(defvar my/tabs-excluded-modes
+  '(help-mode
+    helpful-mode
+    calendar-mode
+    dashboard-mode
+    completion-list-mode)
+  "Major modes excluded from the tab bar by default.")
+
+(defvar-local my/tabs-buffer-visibility nil
+  "Override tab visibility for the current buffer.
+
+Nil     Use the default visibility rules.
+include Always show this buffer.
+exclude Never show this buffer.")
+
+(defun my/tabs-working-buffer-p (buffer)
+  "Return non-nil if BUFFER belongs in the working-buffer tabs."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (let ((name (buffer-name)))
+        (cond
+         ;; Explicit exclusions always take precedence.
+         ((eq my/tabs-buffer-visibility 'exclude)
+          nil)
+
+         ;; Explicit inclusions override default exclusions.
+         ((eq my/tabs-buffer-visibility 'include)
+          t)
+
+         ;; Explicitly included working environments.
+         ((apply #'derived-mode-p my/tabs-included-modes)
+          t)
+
+         ;; Exclude transient utility modes.
+         ((apply #'derived-mode-p my/tabs-excluded-modes)
+          nil)
+
+         ;; Include all ordinary file-visiting buffers.
+         (buffer-file-name
+          t)
+
+         ;; Exclude internal and temporary buffers.
+         ((or (string-empty-p name)
+              (string-prefix-p " " name)
+              (string-prefix-p "*" name))
+          nil)
+
+         ;; Everything else is excluded by default.
+         (t nil))))))
+
+(defun my/tabs-buffer-list ()
+  "Return buffers representing the active working environment."
+  (seq-filter #'my/tabs-working-buffer-p (buffer-list)))
+
+;;;; Explicit visibility controls
+
+(defun my/tabs-include-current-buffer ()
+  "Always include the current buffer in the tab bar."
+  (interactive)
+  (setq-local my/tabs-buffer-visibility 'include)
+  (when (fboundp 'centaur-tabs-display-update)
+    (centaur-tabs-display-update)))
+
+(defun my/tabs-exclude-current-buffer ()
+  "Always exclude the current buffer from the tab bar."
+  (interactive)
+  (setq-local my/tabs-buffer-visibility 'exclude)
+  (when (fboundp 'centaur-tabs-display-update)
+    (centaur-tabs-display-update)))
+
+(defun my/tabs-reset-current-buffer-visibility ()
+  "Restore the default visibility policy for the current buffer."
+  (interactive)
+  (kill-local-variable 'my/tabs-buffer-visibility)
+  (when (fboundp 'centaur-tabs-display-update)
+    (centaur-tabs-display-update)))
+
+;;;; Tab grouping
+
+(defun my/tabs-buffer-groups ()
+  "Put all working buffers into one tab group."
+  (list "Working"))
+
+;;;; Centaur Tabs
+
+(use-package centaur-tabs
+  :ensure t
+  :demand t
+  :bind
+  (("C-<prior>" . centaur-tabs-backward)
+   ("C-<next>" . centaur-tabs-forward))
+
+  :init
+  (setq centaur-tabs-set-icons t
+        centaur-tabs-gray-out-icons 'buffer
+        centaur-tabs-set-bar 'left
+        centaur-tabs-set-modified-marker t
+        centaur-tabs-close-button "✕"
+        centaur-tabs-modified-marker "•"
+        centaur-tabs-icon-type 'nerd-icons
+        centaur-tabs-cycle-scope 'tabs
+        centaur-tabs-style "bar"
+        centaur-tabs-height 32)
+
+  :config
+  (setq centaur-tabs-buffer-list-function
+        #'my/tabs-buffer-list
+        centaur-tabs-buffer-groups-function
+        #'my/tabs-buffer-groups)
+
+  (centaur-tabs-mode 1)
+  (centaur-tabs-group-by-projectile-project))
+
+
+(provide 'tabs)
+;;; tabs.el ends here
